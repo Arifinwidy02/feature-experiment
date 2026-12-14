@@ -9,6 +9,12 @@ const NAV_LINKS = [
   { to: '/products', label: 'Products', end: false },
 ] as const
 
+const DEV_NAV_LINK = {
+  to: '/dev/flags',
+  label: 'Dev Flags',
+  end: false,
+} as const
+
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   return cn(
     'rounded-lg px-3 py-2 text-sm font-medium transition-colors',
@@ -19,6 +25,9 @@ function navLinkClass({ isActive }: { isActive: boolean }): string {
 export function Header() {
   const { itemCount } = useCartState()
   const { pathname } = useLocation()
+  const navLinks = import.meta.env.DEV
+    ? [...NAV_LINKS, DEV_NAV_LINK]
+    : [...NAV_LINKS]
   // Remember which route the menu was opened on, so navigating closes it without an effect.
   const [openedOnPath, setOpenedOnPath] = useState<string | null>(null)
   const menuOpen = openedOnPath === pathname
@@ -48,7 +57,7 @@ export function Header() {
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <NavLink key={link.to} to={link.to} end={link.end} className={navLinkClass}>
                 {link.label}
               </NavLink>
@@ -93,7 +102,7 @@ export function Header() {
           className="border-t border-slate-200 bg-white px-4 py-3 md:hidden"
         >
           <ul className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <li key={link.to}>
                 <NavLink
                   to={link.to}

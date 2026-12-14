@@ -4,29 +4,11 @@ import {
   getStoredEvents,
   track,
 } from '@/services/analytics.service'
+import { createLocalStorageMock } from '@/tests/fixtures/local-storage'
 import { getUserId } from '@/utils/user-identity'
 
 const EVENTS_KEY = 'experiment-lab:events'
 const USER_ID_KEY = 'experiment-lab:user-id'
-
-function createLocalStorageMock(): Storage {
-  const entries = new Map<string, string>()
-
-  return {
-    get length() {
-      return entries.size
-    },
-    clear: () => entries.clear(),
-    getItem: (key) => entries.get(key) ?? null,
-    key: (index) => Array.from(entries.keys())[index] ?? null,
-    removeItem: (key) => {
-      entries.delete(key)
-    },
-    setItem: (key, value) => {
-      entries.set(key, value)
-    },
-  }
-}
 
 let storage: Storage
 

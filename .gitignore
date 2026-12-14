@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+
+# Local learning journal (never commit)
+learning/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -2,16 +2,22 @@ import { SearchX } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { track } from '@/services/analytics.service'
 import { useCartActions } from '@/features/cart/hooks/useCart'
 import { ProductCard } from '../components/ProductCard'
 import { ProductFilters } from '../components/ProductFilters'
+import { RecommendationBanner } from '../components/RecommendationBanner'
 import { products } from '../data/products'
 import { queryProducts } from '../lib/filterProducts'
 import type { CategoryFilter, Product, SortOption } from '../types/product'
 
 export default function ProductListingPage() {
   const { addItem } = useCartActions()
+  const showRecommendationBanner = useFeatureFlag(
+    'show-recommendation-banner',
+  ).enabled
+  const showProductReviews = useFeatureFlag('product-reviews').enabled
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [sort, setSort] = useState<SortOption>('featured')
@@ -64,9 +70,21 @@ export default function ProductListingPage() {
         <p className="mt-2 text-slate-600">Browse the full catalog, then add what you need to your cart.</p>
       </header>
 
-      {/* Slot: a recommendation banner can be rendered here later. */}
+      {showRecommendationBanner && (
+        <RecommendationBanner
+          onBrowse={() =>
+            document
+              .getElementById('product-catalog')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+        />
+      )}
 
-      <section aria-label="Product catalog">
+      <section
+        id="product-catalog"
+        aria-label="Product catalog"
+        className="scroll-mt-24"
+      >
         <ProductFilters
           search={search}
           category={category}
@@ -84,7 +102,11 @@ export default function ProductListingPage() {
           <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {visibleProducts.map((product) => (
               <li key={product.id} className="flex">
-                <ProductCard product={product} onAddToCart={handleAddToCart} />
+                <ProductCard
+                  product={product}
+                  onAddToCart={handleAddToCart}
+                  showReviews={showProductReviews}
+                />
               </li>
             ))}
           </ul>

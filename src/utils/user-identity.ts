@@ -18,3 +18,7 @@ export function getUserId(): string {
   // 5. Return new ID
   return newUserId;
 }
+
+export function resetUserId(): void {
+  localStorage.removeItem(USER_ID_KEY);
+}

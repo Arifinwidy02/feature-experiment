@@ -1,9 +1,10 @@
-import { ShoppingBag } from 'lucide-react'
+import { Lock, ShoppingBag, Zap } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { track } from '@/services/analytics.service'
 import { useCartActions, useCartState } from '@/features/cart/hooks/useCart'
 import { OrderConfirmation } from '../components/OrderConfirmation'
@@ -15,6 +16,7 @@ import type { CheckoutFormErrors, CheckoutFormValues, PlacedOrder } from '../typ
 export default function CheckoutPage() {
   const { items, subtotal, shipping, total, itemCount } = useCartState()
   const { clearCart } = useCartActions()
+  const showNewCheckout = useFeatureFlag('new-checkout-experience').enabled
   const [values, setValues] = useState<CheckoutFormValues>(EMPTY_CHECKOUT_FORM)
   const [errors, setErrors] = useState<CheckoutFormErrors>({})
   const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null)
@@ -26,8 +28,12 @@ export default function CheckoutPage() {
     if (items.length === 0 || placedOrder || checkoutStartedRef.current) return
 
     checkoutStartedRef.current = true
-    track('checkout_started', { itemCount, total })
-  }, [items.length, itemCount, total, placedOrder])
+    track('checkout_started', {
+      itemCount,
+      total,
+      checkoutExperience: showNewCheckout ? 'express' : 'classic',
+    })
+  }, [items.length, itemCount, total, placedOrder, showNewCheckout])
 
   // Shown even though the cart is now empty.
   if (placedOrder) return <OrderConfirmation order={placedOrder} />
@@ -92,7 +98,43 @@ export default function CheckoutPage() {
 
   return (
     <div>
-      <h1 className="mb-8 text-3xl font-semibold tracking-tight text-ink">Checkout</h1>
+      <div className="mb-8 flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">
+          {showNewCheckout ? 'Express checkout' : 'Checkout'}
+        </h1>
+        {showNewCheckout && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-blue-800">
+            <Zap aria-hidden className="size-3.5" />
+            Express
+          </span>
+        )}
+      </div>
+
+      {showNewCheckout && (
+        <section
+          aria-labelledby="express-checkout-heading"
+          className="mb-6 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:p-5"
+        >
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white"
+          >
+            <Zap className="size-5" />
+          </span>
+          <div>
+            <h2
+              id="express-checkout-heading"
+              className="text-sm font-semibold text-ink"
+            >
+              Faster checkout is on
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              One streamlined step for your details, with the order summary
+              always in view.
+            </p>
+          </div>
+        </section>
+      )}
 
       <div className="grid items-start gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_24rem]">
         <form id="checkout-form" onSubmit={handleSubmit} noValidate className="space-y-6">
@@ -128,11 +170,19 @@ export default function CheckoutPage() {
               Back to cart
             </ButtonLink>
             <Button type="submit" size="lg">
-              Place order
+              {showNewCheckout ? (
+                <>
+                  <Lock aria-hidden className="size-4" />
+                  Complete secure order
+                </>
+              ) : (
+                'Place order'
+              )}
             </Button>
           </div>
           <p className="text-sm text-slate-600">
-            Demo checkout: no payment is collected and your details are not stored.
+            {showNewCheckout ? 'Express checkout demo: ' : 'Demo checkout: '}
+            no payment is collected and your details are not stored.
           </p>
         </form>
 
