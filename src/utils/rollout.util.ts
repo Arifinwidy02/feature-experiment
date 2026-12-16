@@ -21,8 +21,13 @@ function stableHash(value: string): number {
   return hash >>> 0
 }
 
+export function getStableBucket(userId: string, key: string): number {
+  // JSON encoding keeps the key/user boundary unambiguous.
+  return stableHash(JSON.stringify([key, userId])) % BUCKET_COUNT
+}
+
 export function getRolloutBucket(userId: string, flagKey: string): number {
-  // Include the flag key so different flags do not share identical buckets.
+  // Keep the original M4 seed format so existing flag buckets do not change.
   return stableHash(`${flagKey}:${userId}`) % BUCKET_COUNT
 }
 
